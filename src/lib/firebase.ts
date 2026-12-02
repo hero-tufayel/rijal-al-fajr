@@ -15,6 +15,7 @@ export interface FirebaseWebConfig {
   storageBucket?: string;
   messagingSenderId?: string;
   appId: string;
+  databaseId?: string;
 }
 
 export const FIREBASE_RUNTIME_STORAGE_KEY = "raf_firebase_config_v1";
@@ -26,6 +27,7 @@ const envFirebaseConfig: FirebaseWebConfig = {
   storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ?? "",
   messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ?? "",
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID ?? "",
+  databaseId: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_ID ?? "",
 };
 
 function isValidConfig(cfg: Partial<FirebaseWebConfig> | null | undefined): cfg is FirebaseWebConfig {
@@ -129,14 +131,20 @@ export function getFirebaseClient(): {
   }
 
   if (!cachedDb) {
+    const dbId = activeConfig.databaseId?.trim();
+    const customDbId = dbId && dbId !== "(default)" ? dbId : undefined;
     try {
-      cachedDb = initializeFirestore(cachedApp, {
-        localCache: persistentLocalCache({
-          tabManager: persistentMultipleTabManager(),
-        }),
-      });
+      cachedDb = initializeFirestore(
+        cachedApp,
+        {
+          localCache: persistentLocalCache({
+            tabManager: persistentMultipleTabManager(),
+          }),
+        },
+        customDbId
+      );
     } catch {
-      cachedDb = getFirestore(cachedApp);
+      cachedDb = customDbId ? getFirestore(cachedApp, customDbId) : getFirestore(cachedApp);
     }
   }
 
